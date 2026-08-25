@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Veyra — Local-First API Testing &amp; Stress Engineering</title>
+<meta name="description" content="Veyra is a local-first API development, fuzzing, and stress-engineering platform. Build, break, and verify your APIs entirely on your own machine — no cloud required.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink: #0b0f14;
+    --panel: #121821;
+    --panel-2: #1a222d;
+    --line: rgba(255,255,255,0.09);
+    --line-strong: rgba(255,255,255,0.16);
+    --fog: #c9d3db;
+    --fog-dim: #7e8a97;
+    --signal: #4ce0d2;
+    --signal-dim: rgba(76,224,210,0.14);
+    --alert: #f5a623;
+    --wire: #6ee7a0;
+    --danger: #ff6b6b;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+
+  *{ box-sizing: border-box; }
+  html{ scroll-behavior: smooth; }
+  body{
+    margin:0;
+    background: var(--ink);
+    color: var(--fog);
+    font-family: var(--sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before{
+    content:"";
+    position: fixed;
+    inset:0;
+    pointer-events:none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 42px 42px;
+    mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, black 40%, transparent 85%);
+  }
+  a{ color: inherit; }
+  .wrap{ max-width: 1120px; margin: 0 auto; padding: 0 28px; position:relative; z-index:1; }
+  .eyebrow{
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--signal);
+    display:flex; align-items:center; gap:10px;
+    margin: 0 0 14px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:6px; height:6px; border-radius:50%;
+    background: var(--signal);
+    box-shadow: 0 0 0 3px var(--signal-dim);
+  }
+  h1,h2,h3{ font-family: var(--sans); font-weight: 600; margin: 0; color: #fff; }
+  .mono{ font-family: var(--mono); }
+
+  /* ---------- NAV ---------- */
+  header.top{
+    position: sticky; top:0; z-index: 50;
+    backdrop-filter: blur(10px);
+    background: rgba(11,15,20,0.72);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav{
+    display:flex; align-items:center; justify-content: space-between;
+    padding: 16px 28px;
+    max-width: 1120px; margin: 0 auto;
+  }
+  .brand{
+    font-family: var(--mono); font-weight: 600; font-size: 16px; letter-spacing: 0.02em;
+    color:#fff; display:flex; align-items:center; gap:10px; text-decoration:none;
+  }
+  .brand .dot{ width:8px; height:8px; border-radius:50%; background: var(--wire); box-shadow: 0 0 10px var(--wire); }
+  .nav-links{ display:flex; gap: 28px; list-style:none; margin:0; padding:0; }
+  .nav-links a{
+    text-decoration:none; color: var(--fog-dim); font-size: 14px; font-family: var(--mono);
+    transition: color .15s ease;
+  }
+  .nav-links a:hover{ color: var(--signal); }
+  .nav-cta{
+    font-family: var(--mono); font-size: 13px; text-decoration:none;
+    color: var(--ink); background: var(--signal);
+    padding: 8px 14px; border-radius: 4px; font-weight: 600;
+    white-space: nowrap;
+  }
+  @media (max-width: 760px){ .nav-links{ display:none; } }
+
+  /* ---------- HERO ---------- */
+  .hero{ padding: 96px 0 64px; }
+  .hero-grid{ display:grid; grid-template-columns: 1.05fr 0.95fr; gap: 56px; align-items: center; }
+  @media (max-width: 900px){ .hero-grid{ grid-template-columns: 1fr; } }
+  .hero h1{
+    font-size: clamp(34px, 4.6vw, 54px);
+    line-height: 1.06;
+    letter-spacing: -0.01em;
+  }
+  .hero h1 .accent{ color: var(--signal); }
+  .hero p.lede{
+    font-size: 17px; color: var(--fog-dim); max-width: 46ch; margin: 22px 0 30px;
+  }
+  .cta-row{ display:flex; gap:14px; flex-wrap:wrap; }
+  .btn{
+    font-family: var(--mono); font-size: 13.5px; text-decoration:none;
+    padding: 12px 20px; border-radius: 5px; font-weight:600;
+    display:inline-flex; align-items:center; gap:8px;
+    transition: transform .15s ease, border-color .15s ease;
+  }
+  .btn:hover{ transform: translateY(-1px); }
+  .btn-primary{ background: var(--signal); color: var(--ink); }
+  .btn-ghost{ background: transparent; color: var(--fog); border: 1px solid var(--line-strong); }
+  .btn-ghost:hover{ border-color: var(--signal); color:#fff; }
+
+  .stat-row{ display:flex; gap: 30px; margin-top: 40px; flex-wrap:wrap; }
+  .stat b{ display:block; font-family: var(--mono); font-size: 22px; color:#fff; }
+  .stat span{ font-size: 12px; color: var(--fog-dim); text-transform: uppercase; letter-spacing: .06em; }
+
+  /* signature chart */
+  .chart-card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px 22px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .chart-head{ display:flex; justify-content: space-between; align-items:flex-start; margin-bottom: 8px; }
+  .chart-title{ font-family: var(--mono); font-size: 12px; color: var(--fog-dim); text-transform: uppercase; letter-spacing: .08em; }
+  .chart-badge{
+    font-family: var(--mono); font-size: 11px; padding: 4px 8px; border-radius: 4px;
+    background: rgba(255,107,107,0.12); color: var(--danger); border: 1px solid rgba(255,107,107,0.35);
+  }
+  .chart-svg-wrap{ position: relative; }
+  .chart-annot{
+    position:absolute; font-family: var(--mono); font-size: 11px; color: var(--danger);
+    top: 34%; left: 63%; transform: translate(-50%,-50%);
+    display:flex; flex-direction: column; align-items:center; gap:4px;
+    opacity:0; transition: opacity .4s ease .9s;
+  }
+  .chart-card.in-view .chart-annot{ opacity:1; }
+  .chart-annot .pin{ width:8px; height:8px; border-radius:50%; background: var(--danger); box-shadow: 0 0 0 5px rgba(255,107,107,0.18); }
+  .chart-legend{ display:flex; gap:18px; margin-top: 10px; font-family: var(--mono); font-size: 11px; color: var(--fog-dim); }
+  .chart-legend span{ display:flex; align-items:center; gap:6px; }
+  .swatch{ width:10px; height:3px; display:inline-block; border-radius:2px; }
+
+  path.rps{ stroke: var(--signal); }
+  path.err{ stroke: var(--danger); }
+  .draw{ stroke-dasharray: 900; stroke-dashoffset: 900; animation: draw 2.2s ease-out forwards; }
+  @keyframes draw{ to{ stroke-dashoffset: 0; } }
+
+  /* ---------- SECTION SCAFFOLD ---------- */
+  section{ padding: 76px 0; border-top: 1px solid var(--line); position:relative; z-index:1;}
+  .section-head{ max-width: 640px; margin-bottom: 44px; }
+  .section-head h2{ font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.01em; }
+  .section-head p{ color: var(--fog-dim); margin-top: 12px; font-size: 15.5px; }
+
+  .reveal{ opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
+  .reveal.in{ opacity:1; transform: translateY(0); }
+
+  /* ---------- PILLARS ---------- */
+  .pillars{ display:grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  @media (max-width: 900px){ .pillars{ grid-template-columns: repeat(2,1fr);} }
+  @media (max-width: 560px){ .pillars{ grid-template-columns: 1fr;} }
+  .pillar{
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 22px; transition: border-color .2s ease, transform .2s ease;
+  }
+  .pillar:hover{ border-color: var(--line-strong); transform: translateY(-2px); }
+  .pillar .icon{ width:34px; height:34px; margin-bottom: 16px; color: var(--signal); }
+  .pillar h3{ font-size: 15.5px; margin-bottom: 8px; }
+  .pillar p{ font-size: 13.5px; color: var(--fog-dim); margin:0; }
+
+  /* ---------- MATRIX ---------- */
+  .matrix{ display:grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  @media (max-width: 900px){ .matrix{ grid-template-columns: 1fr; } }
+  .matrix-col{
+    border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+    overflow:hidden;
+  }
+  .matrix-col-head{
+    padding: 16px 18px; border-bottom: 1px solid var(--line);
+    display:flex; align-items:center; gap:10px;
+    font-family: var(--mono); font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase;
+  }
+  .matrix-col-head .chip{ width:8px; height:8px; border-radius:2px; }
+  .col-a .chip{ background: var(--signal); }
+  .col-b .chip{ background: var(--wire); }
+  .col-c .chip{ background: var(--alert); }
+  .matrix-col ul{ list-style:none; margin:0; padding: 6px 0; }
+  .matrix-col li{
+    padding: 12px 18px; font-size: 13.5px; color: var(--fog);
+    border-bottom: 1px solid rgba(255,255,255,0.045);
+  }
+  .matrix-col li:last-child{ border-bottom: none; }
+  .matrix-col li b{ color:#fff; font-weight: 600; }
+
+  /* ---------- WHY ---------- */
+  .why{ display:grid; grid-template-columns: repeat(2,1fr); gap: 18px; }
+  @media (max-width: 760px){ .why{ grid-template-columns: 1fr; } }
+  .why-item{ display:flex; gap: 16px; padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .why-item .mark{ font-family: var(--mono); font-size: 13px; color: var(--ink); background: var(--signal);
+    width: 28px; height:28px; min-width:28px; border-radius: 6px; display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .why-item h3{ font-size: 15px; margin-bottom: 6px; }
+  .why-item p{ font-size: 13.5px; color: var(--fog-dim); margin:0; }
+
+  /* ---------- STACK TABLE ---------- */
+  .stack-table{ width:100%; border-collapse: collapse; font-size: 14px; }
+  .stack-table th{
+    text-align:left; font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em;
+    font-size: 11.5px; color: var(--fog-dim); padding: 12px 16px; border-bottom: 1px solid var(--line-strong);
+  }
+  .stack-table td{ padding: 13px 16px; border-bottom: 1px solid var(--line); }
+  .stack-table tr:last-child td{ border-bottom: none; }
+  .stack-table td:first-child{ color: #fff; font-weight: 500; width: 34%; }
+  .stack-table td:last-child{ color: var(--fog-dim); font-family: var(--mono); font-size: 12.8px; }
+  .table-card{ border: 1px solid var(--line); border-radius: 10px; overflow:hidden; background: var(--panel); }
+
+  /* ---------- FOOTER / CTA ---------- */
+  .cta-band{
+    border-top: 1px solid var(--line);
+    padding: 80px 0;
+    text-align:center;
+  }
+  .cta-band h2{ font-size: clamp(24px,3.4vw,34px); margin-bottom: 14px; }
+  .cta-band p{ color: var(--fog-dim); max-width: 50ch; margin: 0 auto 28px; }
+  .cta-band .cta-row{ justify-content:center; }
+
+  footer{
+    border-top: 1px solid var(--line);
+    padding: 28px 0 40px;
+  }
+  .foot-row{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap: 12px; }
+  .foot-row .mono{ font-size: 12px; color: var(--fog-dim); }
+  .foot-links{ display:flex; gap:20px; list-style:none; padding:0; margin:0; }
+  .foot-links a{ font-size: 12.5px; color: var(--fog-dim); text-decoration:none; }
+  .foot-links a:hover{ color: var(--signal); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <nav class="nav">
+    <a class="brand" href="#top"><span class="dot"></span>VEYRA</a>
+    <ul class="nav-links">
+      <li><a href="#pillars">Pillars</a></li>
+      <li><a href="#matrix">Features</a></li>
+      <li><a href="#why">Why Veyra</a></li>
+      <li><a href="#stack">Stack</a></li>
+    </ul>
+    <a class="nav-cta" href="#get-started">Get started →</a>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero" style="border-top:none;">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">Local-first · Zero telemetry · v0.1.0</p>
+        <h1>Everything breaks.<br>Find out where — <span class="accent">before your users do.</span></h1>
+        <p class="lede">Veyra is the API workbench that builds requests, fuzzes edge cases, and pushes 500 concurrent virtual users at your service, entirely on your own machine. No account, no cloud relay, no telemetry — your tokens and payloads never leave your disk.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#get-started">Deploy this page →</a>
+          <a class="btn btn-ghost" href="#matrix">See the feature matrix</a>
+        </div>
+        <div class="stat-row">
+          <div class="stat"><b>500 VU</b><span>Local concurrency</span></div>
+          <div class="stat"><b>0</b><span>Bytes sent to the cloud</span></div>
+          <div class="stat"><b>8</b><span>Assertion types</span></div>
+          <div class="stat"><b>p50 / p95 / p99</b><span>Live latency streaming</span></div>
+        </div>
+      </div>
+
+      <div class="chart-card" id="hero-chart">
+        <div class="chart-head">
+          <div>
+            <div class="chart-title">Errors vs. concurrency</div>
+            <div class="mono" style="font-size:12px;color:#fff;margin-top:2px;">Breaking point diagnostics</div>
+          </div>
+          <span class="chart-badge">502 spike detected</span>
+        </div>
+        <div class="chart-svg-wrap">
+          <svg viewBox="0 0 460 200" width="100%" height="auto" preserveAspectRatio="none">
+            <!-- gridlines -->
+            <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+              <line x1="0" y1="40" x2="460" y2="40"/>
+              <line x1="0" y1="90" x2="460" y2="90"/>
+              <line x1="0" y1="140" x2="460" y2="140"/>
+            </g>
+            <!-- SLA threshold -->
+            <line x1="0" y1="60" x2="460" y2="60" stroke="var(--alert)" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"/>
+            <!-- RPS line (rises then plateaus) -->
+            <path class="rps draw" fill="none" stroke-width="2.5"
+              d="M0,170 C60,150 90,110 150,80 C200,58 240,48 300,44 C350,41 410,40 460,39" />
+            <!-- Error line (flat then spikes) -->
+            <path class="err draw" fill="none" stroke-width="2.5"
+              d="M0,196 C120,196 240,195 290,190 C310,180 305,140 320,95 C335,55 345,30 360,20" />
+            <!-- breaking point marker -->
+            <circle cx="320" cy="95" r="4.5" fill="var(--danger)"/>
+            <circle cx="320" cy="95" r="9" fill="none" stroke="var(--danger)" stroke-width="1.4" opacity="0.55"/>
+          </svg>
+          <div class="chart-annot">
+            <span class="pin"></span>
+            247 VU — capacity limit
+          </div>
+        </div>
+        <div class="chart-legend">
+          <span><i class="swatch" style="background:var(--signal)"></i>Requests / sec</span>
+          <span><i class="swatch" style="background:var(--danger)"></i>Error rate</span>
+          <span><i class="swatch" style="background:var(--alert)"></i>SLA threshold</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PILLARS -->
+  <section id="pillars">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">Architectural philosophy</p>
+        <h2>Four decisions that shape everything else</h2>
+        <p>Veyra isn't a hosted product with a local client bolted on — it's built local-first from the database up.</p>
+      </div>
+      <div class="pillars">
+        <div class="pillar reveal">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          <h3>Zero telemetry, by design</h3>
+          <p>Projects, secrets, results, and benchmarks stay on disk. No forced sync, no account, nothing phoned home.</p>
+        </div>
+        <div class="pillar reveal">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 4H5a1 1 0 0 0-1 1v4M15 4h4a1 1 0 0 1 1 1v4M9 20H5a1 1 0 0 1-1-1v-4M15 20h4a1 1 0 0 0 1-1v-4"/><path d="M8 12h8"/></svg>
+          <h3>Plain-file project storage</h3>
+          <p>Every project is a readable <code>.json</code> under <code>projects/&lt;slug&gt;/</code> — diff it, branch it, review it in a pull request.</p>
+        </div>
+        <div class="pillar reveal">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l5 5-5 5M13 18h7"/></svg>
+          <h3>A dual-engine core</h3>
+          <p>A precision HTTP engine for correctness, and an async multi-worker load engine for throughput — sharing one codebase.</p>
+        </div>
+        <div class="pillar reveal">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="5" rx="7" ry="3"/><path d="M5 5v6c0 1.7 3.1 3 7 3s7-1.3 7-3V5"/><path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>
+          <h3>Analytics that scale</h3>
+          <p>An embedded SQLite store persists millions of run records and latency snapshots — no external database to stand up.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURE MATRIX -->
+  <section id="matrix">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">What's actually inside</p>
+        <h2>One workbench, three disciplines</h2>
+        <p>Development, adversarial testing, and load engineering usually mean three different tools. Veyra treats them as one workflow, sharing the same requests, variables, and auth.</p>
+      </div>
+      <div class="matrix">
+        <div class="matrix-col reveal col-a">
+          <div class="matrix-col-head"><span class="chip"></span>API Development</div>
+          <ul>
+            <li><b>Route-aware builder</b> — type <code>{id}</code> in a URL and the path parameter appears automatically.</li>
+            <li><b>5 body modes</b> — JSON, form-encoded, multipart, raw, or none.</li>
+            <li><b>$VARIABLE$ interpolation</b> across URLs, headers, and bodies.</li>
+            <li><b>Self-healing auth</b> — auto refresh, re-login, and one-shot retry on 401.</li>
+            <li><b>Chained extraction</b> — pull a token from one response into the next request.</li>
+            <li><b>RFC-compliant cookie jar</b> with per-environment state.</li>
+          </ul>
+        </div>
+        <div class="matrix-col reveal col-b">
+          <div class="matrix-col-head"><span class="chip"></span>Testing &amp; Fuzzing</div>
+          <ul>
+            <li><b>8 assertion types</b> — status, headers, regex, JSONPath, schema, timing.</li>
+            <li><b>Smart test generator</b> across query params, headers, cookies, and body fields.</li>
+            <li><b>Semantic field detection</b> for emails, UUIDs, prices, and dates.</li>
+            <li><b>Multi-surface negative fuzzing</b> — SQLi probes, XSS, privilege injection, overflow payloads.</li>
+            <li><b>Resilience Score (0–100%)</b> from batch test outcomes.</li>
+            <li><b>Safety-classified test cases</b> — safe, potentially destructive, destructive.</li>
+          </ul>
+        </div>
+        <div class="matrix-col reveal col-c">
+          <div class="matrix-col-head"><span class="chip"></span>Stress &amp; Resilience</div>
+          <ul>
+            <li><b>Constant, ramp, spike &amp; soak</b> load patterns, up to 500 virtual users.</li>
+            <li><b>Live SSE metrics</b> — RPS, concurrency, p50/p95/p99, streamed every second.</li>
+            <li><b>Breaking-point detection</b> — the exact VU and RPS where errors begin.</li>
+            <li><b>4-way error categorization</b> — 4xx, 5xx, timeouts, network failures.</li>
+            <li><b>Regression tracking</b> — flags any p99 that degrades &gt;10% run over run.</li>
+            <li><b>Export to JUnit, HTML, CSV, or raw JSON</b> for CI pipelines.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY -->
+  <section id="why">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">Why it matters</p>
+        <h2>Why teams put Veyra in front of production</h2>
+        <p>A single unguarded endpoint can leak data, buckle under load, or fail silently in a way no one notices until a customer does. Veyra exists to catch that earlier — on hardware you already trust.</p>
+      </div>
+      <div class="why">
+        <div class="why-item reveal">
+          <div class="mark">P</div>
+          <div><h3>Uncompromised data privacy</h3><p>Proprietary APIs, internal auth tokens, and real customer payloads never leave your machine — there is no cloud hop to secure or audit.</p></div>
+        </div>
+        <div class="why-item reveal">
+          <div class="mark">T</div>
+          <div><h3>One toolkit instead of four</h3><p>Replaces Postman, k6, a pile of Jest/Mocha scripts, and ad-hoc curl — with one project format shared across all of them.</p></div>
+        </div>
+        <div class="why-item reveal">
+          <div class="mark">S</div>
+          <div><h3>Zero-config setup</h3><p>One shell command starts the frontend and backend together on Windows, macOS, or Linux — no cloud account to provision first.</p></div>
+        </div>
+        <div class="why-item reveal">
+          <div class="mark">D</div>
+          <div><h3>Built for the loop you're already in</h3><p>Instant autosave, keyboard-first navigation, and offline fuzz generation keep the tool out of the way during a debugging session.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STACK -->
+  <section id="stack">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">Under the hood</p>
+        <h2>Technical specification</h2>
+      </div>
+      <div class="table-card reveal">
+        <table class="stack-table">
+          <thead><tr><th>Component</th><th>Technology</th></tr></thead>
+          <tbody>
+            <tr><td>Frontend</td><td>React 18 · TypeScript · Vite</td></tr>
+            <tr><td>Styling</td><td>TailwindCSS · custom glassmorphism tokens · HSL accents</td></tr>
+            <tr><td>Charting</td><td>Recharts — responsive line, area, bar, composed charts</td></tr>
+            <tr><td>Routing</td><td>React Router v6</td></tr>
+            <tr><td>State management</td><td>Zustand</td></tr>
+            <tr><td>Backend runtime</td><td>Node.js ≥ 18.18 · Express</td></tr>
+            <tr><td>Schema validation</td><td>Zod, end to end</td></tr>
+            <tr><td>Config persistence</td><td>Atomic filesystem JSON — <code>projects/&lt;slug&gt;/</code></td></tr>
+            <tr><td>Analytics persistence</td><td>SQLite, WAL mode, via <code>better-sqlite3</code></td></tr>
+            <tr><td>Real-time streaming</td><td>Server-Sent Events (SSE)</td></tr>
+            <tr><td>Test framework</td><td>Vitest — unit &amp; integration coverage</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-band" id="get-started">
+    <div class="wrap">
+      <p class="eyebrow" style="justify-content:center;">Ready when you are</p>
+      <h2>Break it locally, before someone else breaks it in production.</h2>
+      <p>Clone the repo, run one command, and you have a full API workbench, fuzzing suite, and load generator running on your own machine in minutes.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/DoctorNULL/veyra" target="_blank" rel="noopener">View on GitHub →</a>
+        <a class="btn btn-ghost" href="#top">Back to top</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <span class="mono">VEYRA · local-first API tooling</span>
+    <ul class="foot-links">
+      <li><a href="https://github.com/DoctorNULL/veyra" target="_blank" rel="noopener">GitHub</a></li>
+      <li><a href="#matrix">Features</a></li>
+      <li><a href="#stack">Stack</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+  // reveal on scroll
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); } });
+  }, { threshold: 0.15 });
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+  // hero chart annotation reveal
+  const chart = document.getElementById('hero-chart');
+  if (chart) {
+    setTimeout(()=> chart.classList.add('in-view'), 300);
+  }
+</script>
+
+</body>
+</html>
