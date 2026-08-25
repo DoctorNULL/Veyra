@@ -2,7 +2,7 @@
 
 Veyra is a local-first API testing and performance platform. It runs entirely on your machine — no cloud service required — and helps you define APIs, manage environments and authentication, automatically generate functional and negative test cases, execute tests, measure performance, run stress tests, and export professional reports.
 
-> **Status**: Phases 1–3 are complete — architecture/skeleton, full project management (create, rename, duplicate, delete, import/export with secret redaction), and the API request engine (request/category CRUD, headers/params/body editing, and a real HTTP execution engine with DNS/connection/TLS/timeout error classification). Remaining feature work (variables, authentication, test generation, stress testing, reporting) lands in the phases that follow — see [ARCHITECTURE.md](ARCHITECTURE.md).
+> architecture/skeleton, full project management (create, rename, duplicate, delete, import/export with secret redaction), and the API request engine (request/category CRUD, headers/params/body editing, and a real HTTP execution engine with DNS/connection/TLS/timeout error classification). Remaining feature work (variables, authentication, test generation, stress testing, reporting) lands in the phases that follow — see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Quick Start
 
