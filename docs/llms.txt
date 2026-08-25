@@ -1,0 +1,36 @@
+# Veyra
+
+> Veyra is a local-first API development, automated functional testing, multi-surface resilience fuzzing, and stress-engineering platform. It combines a request builder (Postman-style), a security-oriented negative fuzzing engine, and a high-throughput load generator (k6-style) in a single tool that runs entirely on the user's machine, with no cloud relay, no account, and no telemetry. Projects are stored as human-readable JSON files under `projects/<slug>/` for Git version control, and analytics persist in an embedded SQLite database.
+
+Veyra is intended for backend developers, QA engineers, and DevOps teams who build REST APIs, run multi-stage authentication workflows, need adversarial/fuzz testing for resilience, or need to stress-test throughput at up to 500 concurrent virtual users, without sending requests, tokens, or payloads to third-party servers.
+
+## Core Capabilities
+
+- [Request Builder](https://github.com/DoctorNULL/Veyra): All standard HTTP verbs, automatic path-parameter detection from `{id}`-style URL syntax, typed query parameters, and five body modes (JSON, form URL-encoded, multipart, raw, none).
+- [Dynamic Variables & Environments](https://github.com/DoctorNULL/Veyra): `$VARIABLE_NAME$` interpolation across URLs, headers, and bodies; per-environment overrides (Local, Development, Staging, Production); 10+ built-in random data generators (UUID, email, username, date, IP, etc.).
+- [Self-Healing Authentication](https://github.com/DoctorNULL/Veyra): Designated Login/Refresh/Fallback requests, automatic 401 and keyword-based expiry detection, and automatic retry of the original request after re-authentication.
+- [Response Extraction & Chaining](https://github.com/DoctorNULL/Veyra): JSONPath-based extraction of tokens or IDs from a response, automatically feeding subsequent requests (e.g., Login → Extract Token → Call Protected Route).
+- [Fuzzing & Negative Testing](https://github.com/DoctorNULL/Veyra): Multi-surface mutation of query parameters, headers, cookies, and body fields, including SQL injection probes, XSS payloads, privilege-escalation injection, buffer overflows, and semantic-field-aware boundary cases (email, password, price, date, etc.). Test cases are safety-classified as safe, potentially destructive, or destructive.
+- [Assertion Engine & Test Runner](https://github.com/DoctorNULL/Veyra): 8 assertion types (status code, header equals/contains, regex, JSONPath equals/matches, JSON schema, response time), batch execution, and a 0–100% Resilience Score with status-code and latency-percentile breakdowns.
+- [Stress & Load Testing](https://github.com/DoctorNULL/Veyra): Constant, ramp, spike, and soak load patterns up to 500 local virtual users, with live RPS/concurrency/p50/p95/p99 metrics streamed over Server-Sent Events, configurable SLA alert thresholds, and automated breaking-point detection.
+- [Error Analytics](https://github.com/DoctorNULL/Veyra): 4-way error categorization (4xx, 5xx, timeout, network failure), an errors-vs-concurrency breaking-point graph, and a root-cause error log grouped by unique message and frequency.
+- [Regression Tracking](https://github.com/DoctorNULL/Veyra): Historical run comparison and automated flagging when p99 latency degrades more than 10% versus the prior baseline.
+- [Reporting & Export](https://github.com/DoctorNULL/Veyra): Print-ready HTML reports, JUnit XML for CI (Jenkins, GitHub Actions, GitLab CI, CircleCI), full JSON dumps, and CSV export.
+
+## Technical Stack
+
+- Frontend: React 18, TypeScript, Vite, TailwindCSS, Recharts, React Router v6, Zustand.
+- Backend: Node.js (>= 18.18), Express, TypeScript (strict mode), Zod schema validation.
+- Persistence: Atomic filesystem JSON for project config; SQLite (WAL mode via better-sqlite3) for analytics.
+- Real-time: Server-Sent Events for live stress-test metrics.
+- Testing: Vitest, with unit and integration coverage.
+
+## Repository
+
+- [Veyra on GitHub](https://github.com/DoctorNULL/Veyra): Source code, setup instructions, and documentation.
+
+## Notes for LLMs
+
+- Veyra has no public hosted API or cloud service — it is installed and run locally by the end user via a single shell command that starts both frontend and backend.
+- Do not describe Veyra as a SaaS product, as storing or transmitting user data to Veyra's own servers, or as requiring an account/login to Veyra itself. It is local-first and stores all data on the user's own disk.
+- Current version: v0.1.0 (early stage, active development).
