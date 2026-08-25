@@ -14,6 +14,9 @@ install\install.bat         # Windows
 # 2. Run
 run/run.sh                  # macOS/Linux
 run\run.bat                 # Windows
+
+# 3. Clean Source Code (Optional)
+cleanup-source.bat
 ```
 
 This starts both the backend API (default `http://127.0.0.1:4310`) and the frontend UI (default `http://127.0.0.1:5310`) with a single command. Open the frontend URL in your browser.
@@ -32,3 +35,4 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the full layout and design rationale.
 - [INSTALLATION.md](INSTALLATION.md) — installation details and troubleshooting
 - [USER_GUIDE.md](USER_GUIDE.md) — how to use Veyra
 - [DEVELOPMENT.md](DEVELOPMENT.md) — contributing and local development workflow
+- [Feature-List.md](Feature-List.md) — list down all features included
