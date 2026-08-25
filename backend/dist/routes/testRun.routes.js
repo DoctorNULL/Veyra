@@ -1,0 +1,10 @@
+import { Router } from "express";
+/** Mounted at /api/projects/:slug/test-runs. */
+export function createTestRunRouter(controller) {
+    const router = Router({ mergeParams: true });
+    router.post("/", controller.run);
+    router.get("/", controller.list);
+    router.get("/:runId", controller.get);
+    return router;
+}
+//# sourceMappingURL=testRun.routes.js.map
